@@ -43,7 +43,7 @@
         // zusammenhängende sichtbare Spalten der Gruppe zählen
         let n = 0, j = i;
         while (j < personen.length && gem.p.includes(personen[j].id)) { if (sichtbar.has(personen[j].id)) n++; j++; }
-        if (n) h += `<td class="pdm-gem" colspan="${n}" data-gem="1" ${opt.bearbeiten ? 'tabindex="0"' : ""}>${wert(gem.t, null)}</td>`;
+        if (n) h += `<td class="pdm-gem" colspan="${n}" data-gem="1" ${opt.bearbeiten ? 'tabindex="0"' : ""}>${wert(gem.t, row.q?.gem, opt)}</td>`;
         i = j; continue;
       }
       if (sichtbar.has(p.id)) {
