@@ -62,8 +62,9 @@
       St.pfad = [{ id: St.rootId, name: St.rootName }];
       zeigeOrdner();
       ladeIndex();
+      if (St.ablageId && St.ablageId !== C.itemId) { const f = document.createElement("p"); f.className = "meta ablage-id"; f.textContent = "Ablage-ID: " + St.ablageId; $("#app").append(f); }
     } catch (e) {
-      zeigeFehler(e.status === 403 || e.status === 404 ? "Du hast keinen Zugriff auf die Ablage. Bitte Daniel, dich in OneDrive einzuladen, und melde dich mit genau diesem Konto an." : "Fehler: " + e.message);
+      zeigeFehler((e.status === 403 || e.status === 404 ? "Du hast keinen Zugriff auf die Ablage. Bitte Daniel, dich in OneDrive einzuladen, und melde dich mit genau diesem Konto an." : "Fehler.") + ` (${e.status || ""} ${e.message}, angemeldet als ${acc.username || acc.name || "?"})`);
       $("#abmelden").hidden = false;
     }
   }
@@ -73,12 +74,18 @@
     if (hatLink) return g(`/shares/${shareId(C.ablageLink)}/driveItem${sel}`);
     const ziel = String(C.driveId).toLowerCase();
     const ich = await g("/me/drive?$select=id").catch(() => null);
-    if (ich && String(ich.id).toLowerCase() === ziel) return g(`/me/drive/root:/${enc(C.ablagePfad)}${sel}`);
+    if (ich && String(ich.id).toLowerCase() === ziel) {
+      const it = await g(`/me/drive/root:/${enc(C.ablagePfad)}${sel}`);
+      if (it.id !== C.itemId) console.info("Ablage-ID:", it.id);
+      St.ablageId = it.id;
+      return it;
+    }
     const name = C.ablagePfad.split("/").pop();
     const merk = localStorage.getItem("tatort-ablage");
     const versuche = [];
-    if (merk) versuche.push(() => g(`/drives/${C.driveId}/items/${merk}${sel}`));
     if (C.itemId) versuche.push(() => g(`/drives/${C.driveId}/items/${C.itemId}${sel}`));
+    if (merk && merk !== C.itemId) versuche.push(() => g(`/drives/${C.driveId}/items/${merk}${sel}`));
+    if (C.freigabeLink) versuche.push(() => g(`/shares/${shareId(C.freigabeLink)}/driveItem${sel}`));
     versuche.push(async () => {
       const j = await g("/me/drive/sharedWithMe?$top=200");
       const r = (j.value || []).find(x => x.remoteItem && x.remoteItem.folder && x.name === name &&

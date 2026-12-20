@@ -9,6 +9,8 @@ window.TATORT_CONFIG = {
   ablagePfad: "Desktop/THAETER-Bande",
   // optional: Ordner-ID, falls die Ablage über "Für mich freigegeben" nicht gefunden wird
   itemId: "",
+  // optional: Link "Von Ihnen ausgewählte Personen" (funktioniert nur für die Eingeladenen)
+  freigabeLink: "",
   // Name des Scan-Ordners in der Ablage
   scanOrdner: "Scan",
 };
