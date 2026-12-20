@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https:; frame-src https://login.microsoftonline.com https://login.live.com; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#013564">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tatort Archiv">
+<title>Tatort Archiv</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="kopf">
+  <div class="marke"><img src="icon.svg" alt="" width="34" height="34"><div><strong>Tatort Archiv</strong><span>Ordnung für die THAETER Bande</span></div></div>
+  <button id="abmelden" class="text" hidden>Abmelden</button>
+</header>
+
+<main id="inhalt">
+  <section id="start" class="karte mitte">
+    <h1>Willkommen</h1>
+    <p>Hier siehst du die Familienablage. Melde dich mit deinem Microsoft-Konto an. Sehen kann nur, wer von Daniel eingeladen wurde.</p>
+    <button id="anmelden" class="haupt">Mit Microsoft anmelden</button>
+    <p id="start-fehler" class="fehler" hidden></p>
+  </section>
+
+  <section id="app" hidden>
+    <div class="suche"><input id="q" type="search" placeholder="Suchen: Allianz, Steuer 2025, Zahnarzt …" autocomplete="off" enterkeyhint="search"><button id="q-weg" class="text" hidden aria-label="Suche leeren">✕</button></div>
+    <nav id="pfad" class="pfad" aria-label="Ordnerpfad"></nav>
+    <div id="liste" class="liste" aria-live="polite"></div>
+  </section>
+</main>
+
+<button id="scan-knopf" class="scan-knopf" hidden><span aria-hidden="true">＋</span> Dokument scannen</button>
+
+<dialog id="scan">
+  <form method="dialog" class="scan-kopf"><h2>Dokument scannen</h2><button class="text" value="zu" aria-label="Schließen">✕</button></form>
+  <p class="meta">Jede Seite einzeln fotografieren. Alle Seiten werden ein PDF und landen im Ordner „Scan“.</p>
+  <div id="seiten" class="seiten"></div>
+  <div class="scan-knoepfe">
+    <label class="knopf sek"><input id="foto" type="file" accept="image/*" capture="environment" hidden>Seite fotografieren</label>
+    <label class="knopf sek"><input id="datei" type="file" accept="application/pdf,image/*" multiple hidden>Datei wählen</label>
+  </div>
+  <label class="feld">Was ist es? (optional)<input id="scan-titel" placeholder="z. B. Rechnung Zahnarzt" maxlength="60"></label>
+  <button id="scan-speichern" class="haupt" disabled>In „Scan“ speichern</button>
+  <p id="scan-info" class="meta" aria-live="polite"></p>
+</dialog>
+
+<div id="toast" class="toast" hidden></div>
+<script src="config.js"></script>
+<script src="lib/msal-browser.min.js"></script>
+<script src="lib/pdf-lib.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
