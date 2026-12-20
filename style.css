@@ -93,3 +93,10 @@ body.ohne-scroll{overflow:hidden}
 .seite.pruefen{outline:3px solid #E9A23B;outline-offset:-3px}
 .seite.pruefen figcaption{background:#B7791F}
 .scan-knoepfe button.knopf{font:inherit;font-weight:600}
+/* Personendaten */
+.notfall-zeile{margin-bottom:10px;border-color:#E9B1A8;background:#FFF7F5}
+.notfall-zeile .name{font-weight:700;color:var(--navy)}
+#personen h1{margin:6px 0 12px}
+.zurueck{color:var(--blau);padding:6px 0}
+#personen .pdm-tab{background:#fff}
+@media (max-width:700px){main#inhalt:has(#personen:not([hidden])){max-width:none;padding:10px}}

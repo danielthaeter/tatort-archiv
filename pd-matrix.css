@@ -1,0 +1,55 @@
+/* THAETERless – Personendaten-Matrix (Desktop + Leseansicht) */
+.pdm{--pdm-navy:#013564;--pdm-blau:#004C9B;--pdm-gruen:#0B9A30;--pdm-ink:#0B1A2C;--pdm-muted:#34475E;--pdm-meta:#46586E;--pdm-line:#CBD6E4;--pdm-fl:#EDF2F8;font-family:Montserrat,"Segoe UI",system-ui,sans-serif;color:var(--pdm-ink)}
+.pdm-leiste{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:8px}
+.pdm-label{font-size:11.5px;font-weight:700;color:var(--pdm-meta);text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+.pdm-label:not(:first-child){margin-left:8px}
+.pdm-pers{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #8FB0D6;border-radius:999px;padding:5px 12px;font-weight:600;font-size:14px;color:var(--pdm-blau);cursor:pointer;user-select:none;background:#fff}
+.pdm-pers input{accent-color:var(--pdm-blau);margin:0}
+.pdm-knopf{font:600 13.5px Montserrat,system-ui,sans-serif;min-height:34px;padding:0 12px;border-radius:8px;border:1.5px solid var(--pdm-blau);background:#fff;color:var(--pdm-blau);cursor:pointer}
+.pdm-knopf.pdm-haupt{background:var(--pdm-gruen);border-color:var(--pdm-gruen);color:#fff}
+.pdm-info{font-size:12.5px;color:var(--pdm-meta);margin:4px 0 10px}
+.pdm-tab{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13.5px;border:1px solid var(--pdm-line);border-radius:10px;overflow:hidden}
+.pdm-tab thead th{background:var(--pdm-navy);color:#fff;text-align:left;padding:9px 10px;font-size:14px;position:sticky;top:0;z-index:1}
+.pdm-tab thead th small{display:block;font-weight:500;color:#BFD6EF;font-size:11px}
+.pdm-k{width:210px}
+.pdm-tab td,.pdm-tab th.pdm-k{padding:7px 10px;border-top:1px solid var(--pdm-line);vertical-align:top;word-break:break-word;text-align:left}
+.pdm-tab th.pdm-k{font-weight:600;color:var(--pdm-muted);font-size:12.5px;background:#fff}
+.pdm-gkopf th{background:var(--pdm-fl);color:var(--pdm-navy);font-weight:700;font-size:14px;padding:9px 10px;border-top:1px solid var(--pdm-line);cursor:pointer;text-align:left}
+.pdm-ukopf th{background:#fff;color:var(--pdm-ink);font-weight:600;font-size:13.5px;padding:8px 10px 8px 26px;border-top:1px solid var(--pdm-line);cursor:pointer;text-align:left}
+.pdm-pfeil::before{content:"▾";display:inline-block;width:16px;color:var(--pdm-blau)}
+.zu .pdm-pfeil::before{content:"▸"}
+.pdm-anz{font-weight:500;color:var(--pdm-meta);font-size:12px;margin-left:6px}
+.pdm-u.versteckt,.pdm-u.zu tr.pdm-z{display:none}
+.pdm-gem{background:#F4F8FD;text-align:center!important}
+.pdm-na{color:#9AA8B8}
+.pdm-leer{color:#B3412F;font-size:12px;font-style:italic;opacity:.75}
+.pdm-pruefen{background:#FFF1C9;border-radius:3px;padding:0 2px}
+.pdm-quelle{display:inline-block;margin-left:6px;font-size:11px;color:var(--pdm-blau)}
+.pdm-tab td[tabindex]{cursor:pointer}
+.pdm-tab td[tabindex]:hover{background:#EAF2FB}
+.pdm-fuss{font-size:12px;color:var(--pdm-meta);margin-top:10px}
+.pdm-druckkopf{display:none}
+@media (max-width:700px){.pdm-k{width:32%}.pdm-tab{font-size:12.5px}.pdm-tab td,.pdm-tab th.pdm-k{padding:6px}.pdm-pers{padding:4px 10px;font-size:13px}}
+@media print{
+  @page pdm{size:A4 landscape;margin:10mm}
+  body.pdm-druckt>*:not(#pdm-druckbox){display:none!important}
+  body.pdm-druckt{background:#fff!important;padding:0!important;overflow:visible!important}
+  #pdm-druckbox{display:block;page:pdm;font-size:9pt}
+  #pdm-druckbox .pdm-leiste,#pdm-druckbox .pdm-info,#pdm-druckbox .pdm-quelle{display:none}
+  #pdm-druckbox .pdm-druckkopf{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #013564;padding-bottom:3mm;margin-bottom:3mm}
+  #pdm-druckbox .pdm-druckkopf b{display:block;font-size:14pt;color:#013564}
+  #pdm-druckbox .pdm-druckkopf span{font-size:8.5pt;color:#46586E}
+  #pdm-druckbox .pdm-tab{font-size:8.5pt;border-radius:0}
+  #pdm-druckbox .pdm-tab thead th{position:static;font-size:9.5pt;padding:5px 6px}
+  #pdm-druckbox .pdm-tab td,#pdm-druckbox .pdm-tab th.pdm-k{padding:4px 6px;font-size:8.5pt}
+  #pdm-druckbox .pdm-gkopf th,#pdm-druckbox .pdm-ukopf th{padding:4px 6px;font-size:9pt}
+  #pdm-druckbox .pdm-pfeil::before{display:none}
+  #pdm-druckbox tr{break-inside:avoid}
+  #pdm-druckbox .pdm-gkopf,#pdm-druckbox .pdm-ukopf{break-after:avoid}
+  #pdm-druckbox *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@media screen{#pdm-druckbox{display:none}}
+.pdm .pdm-knopf:hover{background:#EAF2FB}
+.pdm .pdm-knopf.pdm-haupt:hover{background:#0A8729}
+.pdm .pdm-knopf:focus{outline:none}
+.pdm .pdm-knopf:focus-visible{outline:3px solid #79A0CC;outline-offset:2px}

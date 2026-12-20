@@ -163,6 +163,24 @@
 
   // ---------- Suche ----------
   // Bevorzugt den Suchindex, den die Tatort-Archiv-App auf dem Laptop schreibt (enthält erkannten Text).
+  // ---------- Personendaten (Notfall) ----------
+  $("#pd-knopf").addEventListener("click", async () => {
+    $("#app").hidden = true; $("#scan-knopf").hidden = true; $("#personen").hidden = false; window.scrollTo(0, 0);
+    const host = $("#pd-host");
+    try {
+      const r = await g(`/drives/${St.drive}/items/${St.rootId}:/${enc("Tatort Archiv Daten/Personendaten.json")}:/content`, { roh: true });
+      const daten = await r.json();
+      window.PDMatrix.render(host, daten, {
+        drucken: () => window.print(),
+        quelleOeffnen: async rel => {
+          try { const it = await g(`/drives/${St.drive}/items/${St.rootId}:/${enc(rel.replace(/\\/g, "/"))}?$select=webUrl`); if (!window.open(it.webUrl, "_blank", "noopener")) location.href = it.webUrl; }
+          catch (e) { toast("Datei nicht gefunden: " + e.message, "err"); }
+        },
+      });
+    } catch (e) { host.textContent = ""; host.append(el("p", "fehler", e.status === 404 ? "Die Personendaten sind noch nicht angelegt. Daniel öffnet dafür einmal THAETERless am Laptop." : "Laden fehlgeschlagen: " + e.message)); }
+  });
+  $("#pd-zurueck").addEventListener("click", () => { $("#personen").hidden = true; $("#app").hidden = false; $("#scan-knopf").hidden = false; });
+
   async function ladeIndex() {
     try {
       const r = await g(`/drives/${St.drive}/items/${St.rootId}:/${enc("Tatort Archiv Daten/Lesen-Index.json")}:/content`, { roh: true });
