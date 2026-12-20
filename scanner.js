@@ -1,4 +1,4 @@
-// Tatort Archiv – Dokumentscanner: Kanten finden, entzerren, aufhellen. Läuft komplett im Browser.
+// THAETERless – Dokumentscanner: Kanten finden, entzerren, aufhellen. Läuft komplett im Browser.
 (function () {
   "use strict";
 

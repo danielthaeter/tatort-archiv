@@ -1,4 +1,4 @@
-// Tatort Archiv – Leseansicht für Handy und Tablet
+// THAETERless – Leseansicht für Handy und Tablet
 // Anmeldung mit Microsoft-Konto, Zugriff nur über Microsoft Graph auf den freigegebenen OneDrive-Ordner.
 // Die Seite speichert keine Dokumente; im Browser bleibt nur die Anmeldung (sessionStorage).
 "use strict";
