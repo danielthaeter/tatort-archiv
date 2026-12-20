@@ -18,7 +18,8 @@
   }
 
   // ---------- Anmeldung ----------
-  const konfiguriert = C.clientId && !/HIER-/.test(C.clientId) && C.ablageLink && !/HIER-/.test(C.ablageLink);
+  const hatLink = C.ablageLink && !/HIER-/.test(C.ablageLink);
+  const konfiguriert = C.clientId && !/HIER-/.test(C.clientId) && (hatLink || (C.driveId && C.ablagePfad));
   const msal = konfiguriert ? new window.msal.PublicClientApplication({
     auth: { clientId: C.clientId, authority: "https://login.microsoftonline.com/consumers", redirectUri: location.origin + location.pathname },
     cache: { cacheLocation: "localStorage" },
@@ -55,7 +56,7 @@
     msal.setActiveAccount(acc);
     try {
       St.user = acc;
-      const it = await g(`/shares/${shareId(C.ablageLink)}/driveItem?$select=id,name,parentReference`);
+      const it = await findeAblage();
       St.drive = it.parentReference.driveId; St.rootId = it.id; St.rootName = it.name;
       $("#start").hidden = true; $("#app").hidden = false; $("#abmelden").hidden = false; $("#scan-knopf").hidden = false;
       St.pfad = [{ id: St.rootId, name: St.rootName }];
@@ -65,6 +66,33 @@
       zeigeFehler(e.status === 403 || e.status === 404 ? "Du hast keinen Zugriff auf die Ablage. Bitte Daniel, dich in OneDrive einzuladen, und melde dich mit genau diesem Konto an." : "Fehler: " + e.message);
       $("#abmelden").hidden = false;
     }
+  }
+  // Ablage finden: Freigabelink, eigenes Laufwerk (Daniel), Ordner-ID oder Einladung ("Für mich freigegeben")
+  async function findeAblage() {
+    const sel = "?$select=id,name,parentReference";
+    if (hatLink) return g(`/shares/${shareId(C.ablageLink)}/driveItem${sel}`);
+    const ziel = String(C.driveId).toLowerCase();
+    const ich = await g("/me/drive?$select=id").catch(() => null);
+    if (ich && String(ich.id).toLowerCase() === ziel) return g(`/me/drive/root:/${enc(C.ablagePfad)}${sel}`);
+    const name = C.ablagePfad.split("/").pop();
+    const merk = localStorage.getItem("tatort-ablage");
+    const versuche = [];
+    if (merk) versuche.push(() => g(`/drives/${C.driveId}/items/${merk}${sel}`));
+    if (C.itemId) versuche.push(() => g(`/drives/${C.driveId}/items/${C.itemId}${sel}`));
+    versuche.push(async () => {
+      const j = await g("/me/drive/sharedWithMe?$top=200");
+      const r = (j.value || []).find(x => x.remoteItem && x.remoteItem.folder && x.name === name &&
+        String(x.remoteItem.parentReference?.driveId || "").toLowerCase() === ziel);
+      if (!r) { const e = new Error("nicht gefunden"); e.status = 404; throw e; }
+      return g(`/drives/${r.remoteItem.parentReference.driveId}/items/${r.remoteItem.id}${sel}`);
+    });
+    versuche.push(() => g(`/drives/${C.driveId}/root:/${enc(C.ablagePfad)}${sel}`));
+    let fehler;
+    for (const v of versuche) {
+      try { const it = await v(); localStorage.setItem("tatort-ablage", it.id); return it; }
+      catch (e) { fehler = e; }
+    }
+    throw fehler;
   }
   function zeigeFehler(t) { const f = $("#start-fehler"); f.textContent = t; f.hidden = false; }
 
