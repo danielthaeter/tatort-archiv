@@ -206,36 +206,177 @@
   const auszug = (t, x) => { const i = t.toLowerCase().indexOf(x); if (i < 0) return t.slice(0, 60); return t.slice(Math.max(0, i - 25), i + 45).replace(/\s+/g, " ").trim(); };
 
   // ---------- Scannen ----------
+  const SC = window.TatortScanner;
   const dlg = $("#scan");
-  $("#scan-knopf").addEventListener("click", () => { St.seiten = []; $("#scan-titel").value = ""; $("#scan-info").textContent = ""; zeichneSeiten(); dlg.showModal(); });
-  $("#foto").addEventListener("change", async e => { await nimm(e.target.files); e.target.value = ""; });
+  const kam = { stream: null, timer: 0, ecken: null, busy: false };
+  const neueDatei = () => { St.seiten = []; $("#scan-titel").value = ""; $("#scan-info").textContent = ""; };
+  $("#scan-knopf").addEventListener("click", () => { neueDatei(); kameraAuf(); });
+  $("#weitere").addEventListener("click", () => { dlg.close(); kameraAuf(); });
+  $("#foto").addEventListener("change", async e => { await nimm(e.target.files); e.target.value = ""; if (!dlg.open) dlg.showModal(); });
   $("#datei").addEventListener("change", async e => { await nimm(e.target.files); e.target.value = ""; });
+
+  // Kamera direkt in der App
+  async function kameraAuf() {
+    if (!navigator.mediaDevices?.getUserMedia) { $("#foto").click(); return; }
+    try {
+      kam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 3264 }, height: { ideal: 2448 } } });
+    } catch (e) {
+      toast("Kamera nicht verfügbar. Bitte Zugriff erlauben oder ein Foto wählen.", "err", 6000);
+      $("#foto").click(); return;
+    }
+    const v = $("#kam-video"); v.srcObject = kam.stream; await v.play().catch(() => {});
+    $("#kamera").hidden = false; document.body.classList.add("ohne-scroll");
+    kamStapel();
+    clearInterval(kam.timer); kam.timer = setInterval(rahmen, 300);
+  }
+  function kameraZu() {
+    clearInterval(kam.timer);
+    kam.stream?.getTracks().forEach(t => t.stop()); kam.stream = null;
+    $("#kam-video").srcObject = null; $("#kamera").hidden = true; document.body.classList.remove("ohne-scroll");
+  }
+  // Videobild -> Anzeigefläche (object-fit: contain)
+  function anzeige() {
+    const v = $("#kam-video"), r = v.getBoundingClientRect(), vw = v.videoWidth, vh = v.videoHeight;
+    const k = Math.min(r.width / vw, r.height / vh);
+    return { r, k, ox: (r.width - vw * k) / 2, oy: (r.height - vh * k) / 2 };
+  }
+  function rahmen() {
+    const v = $("#kam-video"), c = $("#kam-rahmen");
+    if (!v.videoWidth) return;
+    const e = SC.erkenne(v);
+    kam.ecken = e && e.sicher ? e.ecken : null;
+    const a = anzeige(), dpr = window.devicePixelRatio || 1;
+    c.width = a.r.width * dpr; c.height = a.r.height * dpr;
+    const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, a.r.width, a.r.height);
+    $("#kam-hinweis").textContent = kam.ecken ? "Dokument erkannt" : "Dokument ins Bild halten";
+    if (!kam.ecken) return;
+    x.beginPath(); kam.ecken.forEach(([px, py], i) => x[i ? "lineTo" : "moveTo"](a.ox + px * a.k, a.oy + py * a.k)); x.closePath();
+    x.fillStyle = "rgba(11,154,48,.18)"; x.fill(); x.lineWidth = 3; x.strokeStyle = "#0B9A30"; x.stroke();
+  }
+  $("#kam-zu").addEventListener("click", () => { kameraZu(); if (St.seiten.length) { zeichneSeiten(); dlg.showModal(); } });
+  $("#kam-fertig").addEventListener("click", () => { kameraZu(); zeichneSeiten(); dlg.showModal(); });
+  $("#kam-stapel").addEventListener("click", () => { if (!St.seiten.length) return; kameraZu(); zeichneSeiten(); dlg.showModal(); });
+  $("#kam-ausloeser").addEventListener("click", async () => {
+    const v = $("#kam-video"); if (!v.videoWidth || kam.busy) return;
+    kam.busy = true;
+    const bl = $("#kam-blitz"); bl.classList.remove("an"); void bl.offsetWidth; bl.classList.add("an");
+    try {
+      const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext("2d").drawImage(v, 0, 0);
+      await neueSeite(c);
+    } catch (e) { toast("Aufnahme fehlgeschlagen: " + e.message, "err"); }
+    kam.busy = false;
+  });
+  function kamStapel() {
+    const n = St.seiten.length, letzte = St.seiten[n - 1];
+    $("#kam-zahl").textContent = n; $("#kam-fertig").disabled = !n;
+    $("#kam-stapel").classList.toggle("leer", !n);
+    if (letzte?.vorschau) $("#kam-letzte").src = letzte.vorschau; else $("#kam-letzte").removeAttribute("src");
+  }
+
+  // Seite aus Canvas (Kamera oder Foto): Original merken, Kanten finden, entzerren
+  async function neueSeite(c) {
+    const k = Math.min(1, 3000 / Math.max(c.width, c.height));
+    let q = c;
+    if (k < 1) { q = document.createElement("canvas"); q.width = Math.round(c.width * k); q.height = Math.round(c.height * k); q.getContext("2d").drawImage(c, 0, 0, q.width, q.height); }
+    const e = SC.erkenne(q);
+    const ganz = [[0, 0], [q.width, 0], [q.width, q.height], [0, q.height]];
+    const p = { quelle: q, ecken: e ? e.ecken : ganz, pruefen: !(e && e.sicher), filter: "dokument", dreh: 0 };
+    if (!e) p.ecken = ganz;
+    St.seiten.push(p);
+    await seiteRechnen(p);
+    kamStapel();
+    return p;
+  }
+  async function seiteRechnen(p) {
+    let img = SC.entzerre(p.quelle, p.ecken, 2200);
+    img = SC.filter(img, p.filter);
+    let c = document.createElement("canvas"); c.width = img.width; c.height = img.height; c.getContext("2d").putImageData(img, 0, 0);
+    if (p.dreh % 4) {
+      const r = document.createElement("canvas"), quer = p.dreh % 2;
+      r.width = quer ? c.height : c.width; r.height = quer ? c.width : c.height;
+      const x = r.getContext("2d"); x.translate(r.width / 2, r.height / 2); x.rotate(p.dreh * Math.PI / 2); x.drawImage(c, -c.width / 2, -c.height / 2); c = r;
+    }
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
+    if (p.vorschau) URL.revokeObjectURL(p.vorschau);
+    Object.assign(p, { jpg: blob, w: c.width, h: c.height, vorschau: URL.createObjectURL(blob) });
+  }
+
   async function nimm(files) {
     for (const f of files) {
-      if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) St.seiten.push({ pdf: f, name: f.name });
-      else { try { St.seiten.push(await bildVerkleinern(f)); } catch { toast("Bild lässt sich nicht lesen.", "err"); } }
+      if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) { St.seiten.push({ pdf: f, name: f.name }); continue; }
+      try {
+        const bmp = await createImageBitmap(f, { imageOrientation: "from-image" });
+        const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0); bmp.close?.();
+        await neueSeite(c);
+      } catch { toast("Bild lässt sich nicht lesen.", "err"); }
     }
     zeichneSeiten();
-  }
-  // Foto auf max. 2000 px, JPEG – lesbar und klein
-  async function bildVerkleinern(f) {
-    const bmp = await createImageBitmap(f, { imageOrientation: "from-image" });
-    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close?.();
-    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.8));
-    return { jpg: blob, w: c.width, h: c.height, vorschau: URL.createObjectURL(blob) };
   }
   function zeichneSeiten() {
     const s = $("#seiten"); s.textContent = "";
     St.seiten.forEach((p, i) => {
-      const f = el("figure", "seite");
-      if (p.vorschau) { const img = el("img"); img.src = p.vorschau; img.alt = "Seite " + (i + 1); f.append(img); } else f.append(el("div", "pdf-seite", "PDF\n" + p.name));
+      const f = el("figure", "seite" + (p.pruefen ? " pruefen" : ""));
+      if (p.vorschau) {
+        const img = el("img"); img.src = p.vorschau; img.alt = "Seite " + (i + 1) + " bearbeiten"; f.append(img);
+        f.tabIndex = 0; f.addEventListener("click", ev => { if (!ev.target.closest(".weg")) bearbeiten(i); });
+      } else f.append(el("div", "pdf-seite", "PDF\n" + p.name));
       const x = el("button", "weg", "✕"); x.setAttribute("aria-label", "Seite entfernen"); x.addEventListener("click", () => { St.seiten.splice(i, 1); zeichneSeiten(); });
-      f.append(el("figcaption", "", String(i + 1)), x); s.append(f);
+      f.append(el("figcaption", "", p.pruefen ? `${i + 1} · prüfen` : String(i + 1)), x); s.append(f);
     });
     $("#scan-speichern").disabled = !St.seiten.length;
   }
+
+  // ---------- Zuschnitt bearbeiten ----------
+  const ED = { i: -1, ecken: null, filter: "dokument", dreh: 0, k: 1, ox: 0, oy: 0, zieh: -1 };
+  function bearbeiten(i) {
+    const p = St.seiten[i]; if (!p?.quelle) return;
+    Object.assign(ED, { i, ecken: p.ecken.map(e => e.slice()), filter: p.filter, dreh: p.dreh, zieh: -1 });
+    dlg.close(); $("#bearbeiten").hidden = false; document.body.classList.add("ohne-scroll");
+    edFilter(); requestAnimationFrame(edZeichne);
+  }
+  function edZu() { $("#bearbeiten").hidden = true; document.body.classList.remove("ohne-scroll"); zeichneSeiten(); dlg.showModal(); }
+  function edFilter() { document.querySelectorAll("[data-filter]").forEach(b => b.classList.toggle("an", b.dataset.filter === ED.filter)); }
+  function edZeichne() {
+    const p = St.seiten[ED.i], c = $("#ed-canvas"), box = c.parentElement.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    c.width = box.width * dpr; c.height = box.height * dpr; c.style.width = box.width + "px"; c.style.height = box.height + "px";
+    const q = p.quelle, k = Math.min((box.width - 40) / q.width, (box.height - 40) / q.height);
+    Object.assign(ED, { k, ox: (box.width - q.width * k) / 2, oy: (box.height - q.height * k) / 2 });
+    const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, box.width, box.height);
+    x.drawImage(q, ED.ox, ED.oy, q.width * k, q.height * k);
+    const pts = ED.ecken.map(([a, b]) => [ED.ox + a * k, ED.oy + b * k]);
+    x.save(); x.beginPath(); x.rect(ED.ox, ED.oy, q.width * k, q.height * k); pts.forEach((pt, j) => x[j ? "lineTo" : "moveTo"](...pt)); x.closePath();
+    x.fillStyle = "rgba(1,53,100,.45)"; x.fill("evenodd"); x.restore();
+    x.beginPath(); pts.forEach((pt, j) => x[j ? "lineTo" : "moveTo"](...pt)); x.closePath(); x.lineWidth = 2.5; x.strokeStyle = "#0B9A30"; x.stroke();
+    pts.forEach(([a, b], j) => { x.beginPath(); x.arc(a, b, ED.zieh === j ? 16 : 12, 0, Math.PI * 2); x.fillStyle = "rgba(255,255,255,.9)"; x.fill(); x.lineWidth = 3; x.strokeStyle = "#0B9A30"; x.stroke(); });
+  }
+  const edPunkt = ev => { const r = $("#ed-canvas").getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  $("#ed-canvas").addEventListener("pointerdown", ev => {
+    const [mx, my] = edPunkt(ev); let best = -1, bd = 48;
+    ED.ecken.forEach(([a, b], j) => { const d = Math.hypot(ED.ox + a * ED.k - mx, ED.oy + b * ED.k - my); if (d < bd) { bd = d; best = j; } });
+    if (best < 0) return;
+    ED.zieh = best; ev.target.setPointerCapture(ev.pointerId); ev.preventDefault(); edZeichne();
+  });
+  $("#ed-canvas").addEventListener("pointermove", ev => {
+    if (ED.zieh < 0) return;
+    const [mx, my] = edPunkt(ev), q = St.seiten[ED.i].quelle;
+    ED.ecken[ED.zieh] = [Math.min(q.width, Math.max(0, (mx - ED.ox) / ED.k)), Math.min(q.height, Math.max(0, (my - ED.oy) / ED.k))];
+    edZeichne();
+  });
+  ["pointerup", "pointercancel"].forEach(t => $("#ed-canvas").addEventListener(t, () => { if (ED.zieh >= 0) { ED.zieh = -1; edZeichne(); } }));
+  document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => { ED.filter = b.dataset.filter; edFilter(); }));
+  $("#ed-drehen").addEventListener("click", () => { ED.dreh = (ED.dreh + 1) % 4; toast(["Nicht gedreht", "Um 90° gedreht", "Um 180° gedreht", "Um 270° gedreht"][ED.dreh], "ok", 1500); });
+  $("#ed-ganz").addEventListener("click", () => { const q = St.seiten[ED.i].quelle; ED.ecken = [[0, 0], [q.width, 0], [q.width, q.height], [0, q.height]]; edZeichne(); });
+  $("#ed-weg").addEventListener("click", () => { St.seiten.splice(ED.i, 1); edZu(); });
+  $("#ed-zu").addEventListener("click", edZu);
+  $("#ed-ok").addEventListener("click", async () => {
+    const p = St.seiten[ED.i], b = $("#ed-ok"); b.disabled = true;
+    Object.assign(p, { ecken: SC.ordnen(ED.ecken), filter: ED.filter, dreh: ED.dreh, pruefen: false });
+    try { await seiteRechnen(p); } catch (e) { toast("Fehler: " + e.message, "err"); }
+    b.disabled = false; edZu();
+  });
+  window.addEventListener("resize", () => { if (!$("#bearbeiten").hidden) edZeichne(); });
+
   $("#scan-speichern").addEventListener("click", async () => {
     const b = $("#scan-speichern"); b.disabled = true; $("#scan-info").textContent = "PDF wird erstellt …";
     try {
@@ -252,7 +393,7 @@
       const name = `${z(d.getFullYear() % 100)}${z(d.getMonth() + 1)}${z(d.getDate())} ${titel ? titel + " " : ""}Scan ${vorname} ${z(d.getHours())}${z(d.getMinutes())}.pdf`;
       $("#scan-info").textContent = "Wird hochgeladen …";
       await hochladen(name, bytes);
-      St.seiten.forEach(p => p.vorschau && URL.revokeObjectURL(p.vorschau)); St.seiten = [];
+      St.seiten.forEach(p => p.vorschau && URL.revokeObjectURL(p.vorschau)); St.seiten = []; zeichneSeiten();
       dlg.close(); toast(`Gespeichert in „${C.scanOrdner || "Scan"}“: ${name}`, "ok", 6000);
     } catch (e) { $("#scan-info").textContent = "Speichern fehlgeschlagen: " + e.message; b.disabled = false; }
   });

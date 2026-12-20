@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https:; frame-src https://login.microsoftonline.com https://login.live.com; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://graph.microsoft.com https://login.microsoftonline.com https://login.live.com https:; frame-src https://login.microsoftonline.com https://login.live.com; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#013564">
@@ -42,21 +42,42 @@
 
 <dialog id="scan">
   <form method="dialog" class="scan-kopf"><h2>Dokument scannen</h2><button class="text" value="zu" aria-label="Schließen">✕</button></form>
-  <p class="meta">Jede Seite einzeln fotografieren. Alle Seiten werden ein PDF und landen im Ordner „Scan“.</p>
+  <p class="meta">Tippe auf eine Seite, um den Zuschnitt oder den Filter zu ändern. Alle Seiten werden ein PDF und landen im Ordner „Scan“.</p>
   <div id="seiten" class="seiten"></div>
   <div class="scan-knoepfe">
-    <label class="knopf sek"><input id="foto" type="file" accept="image/*" capture="environment" hidden>Seite fotografieren</label>
+    <button type="button" id="weitere" class="knopf sek">＋ Seite scannen</button>
     <label class="knopf sek"><input id="datei" type="file" accept="application/pdf,image/*" multiple hidden>Datei wählen</label>
+    <input id="foto" type="file" accept="image/*" capture="environment" hidden>
   </div>
   <label class="feld">Was ist es? (optional)<input id="scan-titel" placeholder="z. B. Rechnung Zahnarzt" maxlength="60"></label>
   <button id="scan-speichern" class="haupt" disabled>In „Scan“ speichern</button>
   <p id="scan-info" class="meta" aria-live="polite"></p>
 </dialog>
 
+<section id="kamera" class="vollbild" hidden aria-label="Kamera">
+  <div class="kam-bild"><video id="kam-video" playsinline muted autoplay></video><canvas id="kam-rahmen"></canvas><div id="kam-blitz" class="kam-blitz"></div></div>
+  <div class="kam-oben"><button type="button" id="kam-zu" class="text">Abbrechen</button><span id="kam-hinweis">Dokument ins Bild halten</span><span></span></div>
+  <div class="kam-unten">
+    <button type="button" id="kam-stapel" class="kam-stapel" aria-label="Seiten ansehen"><img id="kam-letzte" alt=""><b id="kam-zahl">0</b></button>
+    <button type="button" id="kam-ausloeser" class="kam-ausloeser" aria-label="Seite aufnehmen"><i></i></button>
+    <button type="button" id="kam-fertig" class="kam-fertig" disabled>Fertig</button>
+  </div>
+</section>
+
+<section id="bearbeiten" class="vollbild hell" hidden aria-label="Seite zuschneiden">
+  <div class="kam-oben"><button type="button" id="ed-zu" class="text">Abbrechen</button><span>Ecken verschieben</span><button type="button" id="ed-ok" class="text stark">Übernehmen</button></div>
+  <div class="ed-bild"><canvas id="ed-canvas"></canvas></div>
+  <div class="ed-leiste">
+    <div class="segment" role="group" aria-label="Filter"><button type="button" data-filter="dokument">Dokument</button><button type="button" data-filter="farbe">Farbe</button><button type="button" data-filter="sw">Schwarzweiß</button></div>
+    <div class="ed-knoepfe"><button type="button" id="ed-drehen" class="knopf sek">↻ Drehen</button><button type="button" id="ed-ganz" class="knopf sek">Ganzes Bild</button><button type="button" id="ed-weg" class="knopf sek rot">Seite löschen</button></div>
+  </div>
+</section>
+
 <div id="toast" class="toast" hidden></div>
 <script src="config.js"></script>
 <script src="lib/msal-browser.min.js"></script>
 <script src="lib/pdf-lib.min.js"></script>
+<script src="scanner.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

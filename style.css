@@ -44,7 +44,7 @@ dialog::backdrop{background:rgba(1,53,100,.45)}
 .scan-kopf .text{color:var(--grau);font-size:18px}
 .seiten{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin:12px 0}
 .seite{position:relative;margin:0;background:var(--hell);border-radius:8px;overflow:hidden;aspect-ratio:3/4;display:flex;align-items:center;justify-content:center}
-.seite img{width:100%;height:100%;object-fit:cover}
+.seite img{width:100%;height:100%;object-fit:contain;background:#fff}
 .seite .pdf-seite{white-space:pre-line;text-align:center;font-size:11px;padding:6px;color:var(--grau);word-break:break-all}
 .seite figcaption{position:absolute;left:6px;bottom:6px;background:var(--navy);color:#fff;border-radius:6px;font-size:12px;padding:1px 7px}
 .seite .weg{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:28px;height:28px;background:rgba(255,255,255,.9);color:var(--rot);font-weight:700}
@@ -56,3 +56,40 @@ dialog .haupt{max-width:none}
 .toast.err{border-left-color:var(--rot)}
 .scan-knopf{white-space:nowrap}
 .suche input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+/* Dokumentscanner */
+body.ohne-scroll{overflow:hidden}
+.vollbild{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column}
+.vollbild.hell{background:#0B1B2E}
+.kam-bild{position:relative;flex:1;min-height:0}
+.kam-bild video,.kam-bild canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.kam-blitz{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.kam-blitz.an{animation:blitz .35s ease-out}
+@keyframes blitz{0%{opacity:.85}100%{opacity:0}}
+.kam-oben{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:rgba(1,53,100,.92);font-size:14px;font-weight:600}
+.kam-oben .text{color:#BFD6EF;min-width:90px;text-align:left}
+.kam-oben .text.stark{color:#fff;text-align:right;background:var(--gruen);border-radius:8px;padding:8px 12px;min-width:0}
+.kam-oben span:last-child:empty{min-width:90px}
+.kamera .kam-oben,#kamera .kam-oben{position:absolute;top:0;left:0;right:0;z-index:2}
+.kam-unten{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px 20px calc(18px + env(safe-area-inset-bottom));background:rgba(1,53,100,.92)}
+.kam-ausloeser{width:76px;height:76px;border-radius:50%;border:4px solid #fff;background:none;padding:5px}
+.kam-ausloeser i{display:block;width:100%;height:100%;border-radius:50%;background:#fff}
+.kam-ausloeser:active i{background:#BFD6EF}
+.kam-stapel{justify-self:start;position:relative;width:56px;height:72px;border:2px solid #fff;border-radius:8px;background:#1d3550;padding:0;overflow:visible}
+.kam-stapel img{width:100%;height:100%;object-fit:cover;border-radius:6px}
+.kam-stapel b{position:absolute;top:-9px;right:-11px;background:var(--gruen);color:#fff;border-radius:999px;min-width:24px;height:24px;font-size:13px;display:flex;align-items:center;justify-content:center;padding:0 6px}
+.kam-stapel.leer{opacity:.35}
+.kam-fertig{justify-self:end;background:var(--gruen);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:16px}
+.kam-fertig:disabled{opacity:.35}
+.ed-bild{position:relative;flex:1;min-height:0;touch-action:none}
+.ed-bild canvas{position:absolute;inset:0;touch-action:none}
+.ed-leiste{background:rgba(1,53,100,.92);padding:12px 12px calc(14px + env(safe-area-inset-bottom));display:grid;gap:10px}
+.segment{display:grid;grid-template-columns:repeat(3,1fr);background:#0B1B2E;border-radius:10px;padding:3px}
+.segment button{border:0;background:none;color:#BFD6EF;padding:10px 6px;border-radius:8px;font-weight:600;font-size:14px}
+.segment button.an{background:#fff;color:var(--navy)}
+.ed-knoepfe{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ed-knoepfe .knopf{padding:10px 6px;font-size:13px;border-color:#BFD6EF;color:#fff;background:transparent}
+.ed-knoepfe .knopf.rot{border-color:#F3A79F;color:#F3A79F}
+.seite{cursor:pointer}
+.seite.pruefen{outline:3px solid #E9A23B;outline-offset:-3px}
+.seite.pruefen figcaption{background:#B7791F}
+.scan-knoepfe button.knopf{font:inherit;font-weight:600}
